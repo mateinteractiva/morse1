@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text to Morse Code Converter</title>
+    <style>
+        body {
+            font-family: 'Georgia', serif;
+            font-size: 18px;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #f5f5dc;
+            color: #2c3e50;
+        }
+        
+        h1 {
+            color: #8b0000;
+            text-align: center;
+            border-bottom: 3px solid #8b0000;
+            padding-bottom: 10px;
+        }
+        
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            margin-top: 30px;
+        }
+        
+        label {
+            display: block;
+            color: #00008b;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            font-size: 18px;
+            border: 2px solid #00008b;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-family: 'Georgia', serif;
+        }
+        
+        .output-box {
+            margin-top: 25px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border: 2px solid #8b0000;
+            border-radius: 4px;
+            min-height: 80px;
+        }
+        
+        .morse-output {
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            font-weight: bold;
+            color: #8b0000;
+            word-wrap: break-word;
+            line-height: 1.8;
+        }
+        
+        button {
+            background-color: #00008b;
+            color: white;
+            padding: 12px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-family: 'Georgia', serif;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #000066;
+        }
+        
+        button:active {
+            background-color: #000050;
+        }
+        
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .info {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e8f4f8;
+            border-left: 4px solid #00008b;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Text to Morse Code Converter</h1>
+    
+    <div class="container">
+        <label for="textInput">Enter text (max 40 characters):</label>
+        <input type="text" id="textInput" maxlength="40" placeholder="Type your text here...">
+        
+        <div class="output-box">
+            <label>Morse Code:</label>
+            <div class="morse-output" id="morseOutput">The Morse code will appear here...</div>
+        </div>
+        
+        <button id="playButton" onclick="playMorse()">▶ Play Morse Sounds</button>
+        
+        <div class="info">
+            <strong>Information:</strong> 
+            Enter text and it will be automatically converted to Morse code.
+            Press the button to hear the corresponding sounds. A dot lasts one unit, a dash lasts three units.
+        </div>
+    </div>
+
+    <script>
+        const morseCode = {
+            'A': '·−', 'B': '−···', 'C': '−·−·', 'D': '−··', 'E': '·',
+            'F': '··−·', 'G': '−−·', 'H': '····', 'I': '··', 'J': '·−−−',
+            'K': '−·−', 'L': '·−··', 'M': '−−', 'N': '−·', 'O': '−−−',
+            'P': '·−−·', 'Q': '−−·−', 'R': '·−·', 'S': '···', 'T': '−',
+            'U': '··−', 'V': '···−', 'W': '·−−', 'X': '−··−', 'Y': '−·−−',
+            'Z': '−−··', '0': '−−−−−', '1': '·−−−−', '2': '··−−−', '3': '···−−',
+            '4': '····−', '5': '·····', '6': '−····', '7': '−−···', '8': '−−−··',
+            '9': '−−−−·', '.': '·−·−·−', ',': '−−··−−', '?': '··−−··',
+            "'": '·−−−−·', '!': '−·−·−−', '/': '−··−·', '(': '−·−−·',
+            ')': '−·−−·−', '&': '·−···', ':': '−−−···', ';': '−·−·−·',
+            '=': '−···−', '+': '·−·−·', '-': '−····−', '_': '··−−·−',
+            '"': '·−··−·', '$': '···−··−', '@': '·−−·−·', ' ': '/'
+        };
+
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        let isPlaying = false;
+
+        document.getElementById('textInput').addEventListener('input', function() {
+            const text = this.value.toUpperCase();
+            const morse = textToMorse(text);
+            document.getElementById('morseOutput').textContent = morse || 'The Morse code will appear here...';
+        });
+
+        function textToMorse(text) {
+            let result = '';
+            for (let char of text) {
+                if (morseCode[char]) {
+                    result += morseCode[char] + '   ';
+                } else if (char === ' ') {
+                    result += '/   ';
+                }
+            }
+            return result.trim();
+        }
+
+        function playTone(frequency, duration) {
+            return new Promise((resolve) => {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = frequency;
+                oscillator.type = 'sine';
+                
+                // Constant sound throughout the duration
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime + duration - 0.01);
+                gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + duration);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+                
+                setTimeout(resolve, duration * 1000);
+            });
+        }
+
+        async function playMorse() {
+            if (isPlaying) return;
+            
+            const text = document.getElementById('textInput').value.toUpperCase();
+            if (!text) return;
+            
+            isPlaying = true;
+            document.getElementById('playButton').disabled = true;
+            document.getElementById('playButton').textContent = '⏸ Playing...';
+            
+            const dotDuration = 0.15; // 150ms for dot
+            const dashDuration = dotDuration * 3; // 450ms for dash
+            const gapDuration = dotDuration; // pause between dots/dashes in the same letter
+            const frequency = 600; // Hz
+            
+            for (let char of text) {
+                if (morseCode[char]) {
+                    const morse = morseCode[char];
+                    for (let i = 0; i < morse.length; i++) {
+                        const symbol = morse[i];
+                        if (symbol === '·') {
+                            await playTone(frequency, dotDuration);
+                        } else if (symbol === '−') {
+                            await playTone(frequency, dashDuration);
+                        }
+                        // Pause between symbols in the same letter (only if not the last symbol)
+                        if (i < morse.length - 1) {
+                            await new Promise(resolve => setTimeout(resolve, gapDuration * 1000));
+                        }
+                    }
+                    // Pause between letters (3 units)
+                    await new Promise(resolve => setTimeout(resolve, dotDuration * 3 * 1000));
+                } else if (char === ' ') {
+                    // Pause between words (7 units, but we already have 3 from the pause between letters)
+                    await new Promise(resolve => setTimeout(resolve, dotDuration * 4 * 1000));
+                }
+            }
+            
+            isPlaying = false;
+            document.getElementById('playButton').disabled = false;
+            document.getElementById('playButton').textContent = '▶ Play Morse Sounds';
+        }
+    </script>
+</body>
+</html>
